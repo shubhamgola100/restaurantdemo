@@ -27,5 +27,6 @@ if('BroadcastChannel' in window){const ch=new BroadcastChannel('restaurant-order
 window.open('https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent(msg),'_blank');
 const u=`upi://pay?pa=${encodeURIComponent(C.upi)}&pn=${encodeURIComponent(C.name)}&am=${t}&cu=INR&tn=${encodeURIComponent('Table '+table)}`;
 $('pa').textContent=money(t);$('upi').href=u;$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:200,height:200})}catch(e){}show('pv');$('bar').classList.add('hide')};
-$('more').onclick=()=>{cart={};$('note').value='';show('mv')};draw();
+$('more').onclick=()=>{cart={};$('note').value='';show('mv')};
+window.addEventListener('counter-menu-updated',()=>{const ids=new Set(C.menu.map(m=>m.id));Object.keys(cart).forEach(id=>{if(!ids.has(+id))delete cart[id]});const cats=[...new Set(C.menu.map(m=>m.cat))];cat=cats.includes(cat)?cat:cats[0];draw()});draw();
 </script></body></html>

@@ -14,7 +14,7 @@
     <button type=button class="eye" data-eye-for=setupUnlock aria-label="Show setup password" title="Show password">
         👁</button></div>
         <button class="btn g" id=setupYes>Unlock setup</button></div></div>
-<div id=setupApp class=wrap><div class=card>
+<div id=setupApp class=wrap><div class=row style="justify-content:flex-end"><button type=button class="btn r" id=setupLogout>Logout</button></div><div class=card>
     <label>Restaurant name</label>
     <input id=name>
     <label>WhatsApp number (with country code, no +)</label>
@@ -48,6 +48,7 @@ const setupPassword=C.setupPin||C.pin||'';
 document.querySelectorAll('[data-eye-for]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eyeFor);const show=i.type=='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',(show?'Hide':'Show')+' password');b.title=show?'Hide password':'Show password'});
 function setupStart(){const ok=!setupPassword||sessionStorage.setupUnlocked=='1';$('setupGate').classList.toggle('hide',ok);$('setupApp').classList.toggle('hide',!ok)}
 $('setupYes').onclick=()=>{if($('setupUnlock').value!=setupPassword)return alert('Wrong setup password');sessionStorage.setupUnlocked='1';setupStart()};
+$('setupLogout').onclick=()=>{sessionStorage.removeItem('setupUnlocked');$('setupUnlock').value='';setupStart()};
 setupStart();
 $('name').value=C.name;$('wa').value=C.whatsapp;$('upi').value=C.upi;$('tables').value=C.tables;$('pin').value=C.pin||'';$('setupPin').value=C.setupPin||'';$('bg').value=C.bg||'';
 $('menu').value=C.menu.map(m=>[m.cat,m.name,m.price,m.veg?'veg':'non-veg',m.img].join(' | ')).join('\n');

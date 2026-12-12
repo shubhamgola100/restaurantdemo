@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang=en>
+    <head><meta charset=utf-8>
+        <meta name=viewport content="width=device-width,initial-scale=1">
+        <title>Restaurant setup</title><link rel=stylesheet href=style.css>
+        <script src=config.js></script></head><body>
+<header class=hero>
+    <h1>Restaurant setup</h1><p>For the developer only. Do not share this page.</p>
+</header>
+
+<div id=setupGate class="wrap c hide"><div class=card><h2>Setup password required</h2>
+    <div class=pw>
+    <input id=setupUnlock type=password placeholder="Setup password">
+    <button type=button class="eye" data-eye-for=setupUnlock aria-label="Show setup password" title="Show password">
+        👁</button></div>
+        <button class="btn g" id=setupYes>Unlock setup</button></div></div>
+<div id=setupApp class=wrap><div class=card>
+    <label>Restaurant name</label>
+    <input id=name>
+    <label>WhatsApp number (with country code, no +)</label>
+    <input id=wa placeholder=919876543210>
+    <label>UPI ID</label>
+    <input id=upi placeholder=name@upi>
+    <label>Number of tables</label>
+    <input id=tables type=number min=1>
+    <label>Counter PIN</label>
+    <div class=pw>
+        <input id=pin type=password>
+        <button type=button class="eye" data-eye-for=pin aria-label="Show Counter PIN" title="Show PIN">👁</button>
+    </div>
+    <label>Setup password</label>
+    <div class=pw>
+        <input id=setupPin type=password>
+        <button type=button class="eye" data-eye-for=setupPin aria-label="Show setup password" title="Show password">👁</button>
+    </div>
+    <label>Background image link (optional)</label>
+    <input id=bg>
+</div>
+<div class=card>
+    <label>Menu — one item per line: Category | Item | Price | veg or non-veg | image link (optional)</label><textarea id=menu rows=12></textarea>
+<details
+><summary><b>🤖 AI prompt: turn a menu photo into text</b></summary><textarea id=ai rows=6 readonly>Look at this menu photo. Write every item on its own line in this exact format:
+Category | Item name | Price | veg or non-veg
+Use only numbers for the price (no ₹). Keep the category names from the menu. If a category is missing, guess a simple one (Starters, Roti, Main Course, Drinks). Output only the lines, nothing else.</textarea><button class="btn s" onclick="navigator.clipboard.writeText($('ai').value);toast('Copied')">Copy prompt</button></details></div>
+<button class="btn g" id=dl style="width:100%">⬇ Download settings (config.js)</button><p class=mu>Replace the old config.js in your folder with the new one, then upload the folder again.</p></div>
+<script src=common.js></script><script>
+const setupPassword=C.setupPin||C.pin||'';
+document.querySelectorAll('[data-eye-for]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eyeFor);const show=i.type=='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',(show?'Hide':'Show')+' password');b.title=show?'Hide password':'Show password'});
+function setupStart(){const ok=!setupPassword||sessionStorage.setupUnlocked=='1';$('setupGate').classList.toggle('hide',ok);$('setupApp').classList.toggle('hide',!ok)}
+$('setupYes').onclick=()=>{if($('setupUnlock').value!=setupPassword)return alert('Wrong setup password');sessionStorage.setupUnlocked='1';setupStart()};
+setupStart();
+$('name').value=C.name;$('wa').value=C.whatsapp;$('upi').value=C.upi;$('tables').value=C.tables;$('pin').value=C.pin||'';$('setupPin').value=C.setupPin||'';$('bg').value=C.bg||'';
+$('menu').value=C.menu.map(m=>[m.cat,m.name,m.price,m.veg?'veg':'non-veg',m.img].join(' | ')).join('\n');
+$('dl').onclick=()=>{const menu=$('menu').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p[1]&&+p[2]>0).map((p,i)=>({id:i+1,cat:p[0]||'Menu',name:p[1],price:+p[2],veg:/^non/i.test(p[3]||'')?0:1,img:p[4]||''}));
+const cfg={name:$('name').value||'My Restaurant',whatsapp:$('wa').value.replace(/\D/g,''),upi:$('upi').value.trim(),tables:+$('tables').value||1,pin:$('pin').value.trim(),setupPin:$('setupPin').value.trim(),bg:$('bg').value.trim(),menu};
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.RESTAURANT_CONFIG='+JSON.stringify(cfg,null,1)+';'],{type:'text/javascript'}));a.download='config.js';a.click()};</script></body></html>

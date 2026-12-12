@@ -1,0 +1,31 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=style.css><script src=config.js></script><script src=https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js></script></head><body>
+<header class=hero><h1 id=nm></h1><p id=tb></p></header>
+<div id=mv><nav class=tabs id=tabs></nav><div class=wrap id=list></div></div>
+<div id=ov class="wrap hide"><h2 id=oh></h2><div id=ol></div><label>Anything to say? (optional)</label><textarea id=note rows=2 placeholder="Less spicy, no onion..."></textarea><div class=row><button class="btn g grow" id=send>Send order on WhatsApp</button><button class="btn l" id=back>← Add more</button></div></div>
+<div id=pv class="wrap hide c"><h2>✅ Order sent!</h2><p class=mu>Pay now by UPI, or pay at the counter.</p><h1 id=pa style="color:#e8590c"></h1><div id=qr style="display:inline-block;background:#fff;padding:12px;border-radius:12px"></div><p><a class=btn id=upi style="display:inline-block;text-decoration:none">Open UPI app</a></p><p class=mu>Final bill may change if the counter gives a discount.</p><button class="btn l" id=more>Order more</button></div>
+<div class="bar hide" id=bar><span id=sum></span><button class=btn id=view>View order</button></div>
+<script src=common.js></script><script>
+$('nm').textContent=C.name;let table=+new URLSearchParams(location.search).get('table')||0;
+const tb=$('tb');if(!table||table>C.tables){tb.innerHTML='<select id=ts style="max-width:200px"><option value="">Choose your table</option>'+Array.from({length:C.tables},(_,i)=>`<option>${i+1}</option>`).join('')+'</select>';$('ts').onchange=e=>{table=+e.target.value;tb.textContent='Table '+table}}else tb.textContent='Table '+table;
+let cart={};const cats=[...new Set(C.menu.map(m=>m.cat))];let cat=cats[0];
+const tot=()=>C.menu.reduce((s,m)=>s+(cart[m.id]||0)*m.price,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+function draw(){$('tabs').innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';draw()">${esc(c)}</button>`).join('');
+$('list').innerHTML=C.menu.filter(m=>m.cat==cat).map(m=>{const q=cart[m.id]||0;return`<div class=item><div class=img style="${m.img?`background-image:url('${esc(m.img)}')`:''}">${m.img?'':emo(m.cat)}</div><div class=grow><span class="veg ${m.veg?'':'n'}"></span><b>${esc(m.name)}</b><div class=pr>${money(m.price)}</div></div>${q?`<div class=qty><button onclick="ch(${m.id},-1)">−</button>${q}<button onclick="ch(${m.id},1)">+</button></div>`:`<button class=add onclick="ch(${m.id},1)">ADD</button>`}</div>`}).join('');
+$('bar').classList.toggle('hide',!cnt()||!$('mv').offsetParent);$('sum').textContent=cnt()+' items · '+money(tot())}
+function ch(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);draw()}
+const show=v=>{['mv','ov','pv'].forEach(x=>$(x).classList.toggle('hide',x!=v));draw()};
+$('view').onclick=()=>{if(!table)return alert('Please choose your table first');$('oh').textContent='Your order · Table '+table;
+$('ol').innerHTML=C.menu.filter(m=>cart[m.id]).map(m=>`<div class=card style="display:flex;justify-content:space-between"><span>${cart[m.id]} × ${esc(m.name)}</span><b>${money(cart[m.id]*m.price)}</b></div>`).join('')+`<h3 style="text-align:right">Total ${money(tot())}</h3>`;show('ov');$('bar').classList.add('hide')};
+$('back').onclick=()=>show('mv');
+$('send').onclick=()=>{const items=C.menu.filter(m=>cart[m.id]),t=tot(),note=$('note').value.trim();
+const msg=`NEW ORDER · TABLE ${table}\n\n`+items.map(m=>`${cart[m.id]} x ${m.name} - ${money(cart[m.id]*m.price)}`).join('\n')+`\n\nTotal: ${money(t)}`+(note?`\nNote: ${note}`:'');
+const payload={u:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:table,s:Date.now(),i:items.map(m=>[m.id,cart[m.id]]),n:note};
+try{
+localStorage.setItem('pending-order',JSON.stringify(payload));
+if('BroadcastChannel' in window){const ch=new BroadcastChannel('restaurant-orders');ch.postMessage(payload);ch.close()}
+}catch(e){}
+window.open('https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent(msg),'_blank');
+const u=`upi://pay?pa=${encodeURIComponent(C.upi)}&pn=${encodeURIComponent(C.name)}&am=${t}&cu=INR&tn=${encodeURIComponent('Table '+table)}`;
+$('pa').textContent=money(t);$('upi').href=u;$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:200,height:200})}catch(e){}show('pv');$('bar').classList.add('hide')};
+$('more').onclick=()=>{cart={};$('note').value='';show('mv')};draw();
+</script></body></html>

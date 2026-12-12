@@ -1,0 +1,43 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=style.css><script src=config.js></script></head><body>
+<header class=hero><h1>Counter</h1><p id=nm></p></header>
+<div id=gate class="wrap c hide"><div class=card><h2>Counter password required</h2><p class=mu>Enter the Counter PIN from setup.</p><div class=pw><input id=pin type=password placeholder="Counter PIN"><button type=button class="eye" data-eye-for=pin aria-label="Show Counter PIN" title="Show PIN">👁</button></div><button class="btn g" id=yes>Unlock counter</button></div></div>
+<div id=app class="wrap hide">
+<input type=date id=day><div class=stats id=st></div>
+<div class=row><input id=paste placeholder="Link not opening? Paste WhatsApp message here" class=grow><button class="btn s" id=imp>Add</button></div>
+<div id=ls></div>
+<div class=card><b>Backup &amp; history</b><p class=mu>All orders are saved on this phone. Download a backup often.</p><div class=row><button class="btn s l" id=bk>Backup (JSON)</button><button class="btn s l" id=csv>Excel (CSV)</button><label class="btn s l" style="margin:0">Restore<input type=file id=rs hidden accept=.json></label></div></div></div>
+<script src=common.js></script><script>
+$('nm').textContent=C.name;const K='orders';let O=JSON.parse(localStorage[K]||'[]');const sv=()=>localStorage[K]=JSON.stringify(O);
+document.querySelectorAll('[data-eye-for]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eyeFor);const show=i.type=='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.setAttribute('aria-label',(show?'Hide':'Show')+' PIN');b.title=show?'Hide PIN':'Show PIN'});
+const ymd=t=>new Date(t).toLocaleDateString('en-CA'),sub=o=>o.items.reduce((s,i)=>s+i.p*i.q,0),dsc=o=>o.d?Math.min(sub(o),o.d.t=='%'?Math.round(sub(o)*o.d.v/100):o.d.v):0,tot=o=>sub(o)-dsc(o);
+$('day').value=ymd(Date.now());$('day').onchange=draw;
+function start(){const ok=sessionStorage.counterUnlocked=='1';$('gate').classList.toggle('hide',ok);$('app').classList.toggle('hide',!ok);if(ok){draw();fromHash()}}
+$('yes').onclick=()=>{if(!C.pin)return alert('First set a Counter PIN in setup.html');if($('pin').value!=C.pin)return alert('Wrong PIN');sessionStorage.counterUnlocked='1';start()};
+function add(p){if(O.some(o=>o.id==p.u))return toast('Already added');const d=ymd(p.s),no=Math.max(0,...O.filter(o=>ymd(o.ts)==d).map(o=>o.no))+1;
+const items=p.i.map(([id,q])=>{const m=C.menu.find(x=>x.id==id)||{name:'Item '+id,price:0};return{n:m.name,p:m.price,q}});
+O.push({id:p.u,no,table:p.t,ts:p.s,items,note:p.n||'',served:0,paid:0});sv();$('day').value=d;draw();slip(p.u)}
+function fromHash(){const m=location.hash.match(/o=([\w-]+)/);if(m){try{add(dec(m[1]))}catch(e){toast('Bad link')}history.replaceState(0,'',location.pathname)}}
+function receivePayload(p){if(!p||!Array.isArray(p.i)||!p.t)return toast('Invalid order');add(p)}
+function checkPending(){try{const raw=localStorage.getItem('pending-order');if(raw){const p=JSON.parse(raw);if(p&&p.u&&!O.some(o=>o.id==p.u)){receivePayload(p)}}}catch(e){}}
+window.addEventListener('storage',e=>{if(e.key=='pending-order'&&e.newValue){try{receivePayload(JSON.parse(e.newValue))}catch(err){toast('Invalid order')}}});
+if('BroadcastChannel' in window){const orderChannel=new BroadcastChannel('restaurant-orders');orderChannel.onmessage=e=>receivePayload(e.data)}
+checkPending();
+$('imp').onclick=()=>{const text=$('paste').value.trim();const m=text.match(/o=([\w-]+)/);if(m){try{add(dec(m[1]));$('paste').value=''}catch(e){toast('Bad link')}return}
+const tm=text.match(/(?:TABLE|TABLE NO\.?)\s+(\d+)/i);if(!tm)return toast('No valid order found');const table=+tm[1];const items=[];text.split(/\r?\n/).forEach(line=>{const qm=line.match(/^\s*(\d+)\s*[x×]\s*(.+?)\s*(?:-|–|—)/);if(!qm)return;const q=+qm[1],name=qm[2].trim().replace(/\s+[-–—]\s*₹?[^]*$/,'').trim();const menuItem=C.menu.find(x=>x.name.toLowerCase()==name.toLowerCase());if(menuItem)items.push([menuItem.id,q])});if(!items.length)return toast('No items found');const nm=text.match(/(?:^|\n)Note:\s*(.+)$/i);const p={u:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:table,s:Date.now(),i:items,n:nm?nm[1].trim():''};add(p);$('paste').value='';};
+function draw(){const d=$('day').value,L=O.filter(o=>ymd(o.ts)==d).sort((a,b)=>b.ts-a.ts),P=L.filter(o=>o.paid),sold={};
+L.forEach(o=>o.items.forEach(i=>sold[i.n]=(sold[i.n]||0)+i.q));const best=Object.entries(sold).sort((a,b)=>b[1]-a[1])[0];
+$('st').innerHTML=`<div>Orders<b>${L.length}</b></div><div>Earned (paid)<b>${money(P.reduce((s,o)=>s+tot(o),0))}</b></div><div>Pending<b>${money(L.filter(o=>!o.paid).reduce((s,o)=>s+tot(o),0))}</b></div><div>Best seller<b style="font-size:16px">${best?esc(best[0])+' ×'+best[1]:'-'}</b></div>`;
+$('ls').innerHTML=L.map(o=>`<div class=card><div style="display:flex;justify-content:space-between"><b>#${o.no} · Table ${o.table}</b><span class=mu>${new Date(o.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>${o.items.map(i=>`<div>${i.q} × ${esc(i.n)}</div>`).join('')}${o.note?`<div class=mu>📝 ${esc(o.note)}</div>`:''}
+<div><b>${money(tot(o))}</b>${dsc(o)?` <span class=mu>(discount −${money(dsc(o))})</span>`:''} <span class="pill ${o.served?'g':'y'}">${o.served?'Served':'Preparing'}</span> <span class="pill ${o.paid?'g':'y'}">${o.paid?'Paid · '+o.paid:'Not paid'}</span></div>
+<div class=row><button class="btn s g" onclick="a('${o.id}','s')">${o.served?'Undo served':'Served'}</button>${o.paid?`<button class="btn s l" onclick="a('${o.id}','u')">Undo paid</button>`:`<button class="btn s" onclick="a('${o.id}','c')">Paid Cash</button><button class="btn s" onclick="a('${o.id}','i')">Paid UPI</button>`}<button class="btn s l" onclick="a('${o.id}','d')">Discount</button><button class="btn s l" onclick="slip('${o.id}')">Slip / Bill</button><button class="btn s r" onclick="a('${o.id}','x')">Delete</button></div></div>`).join('')||'<p class="c mu">No orders for this day.</p>'}
+function a(id,k){const o=O.find(x=>x.id==id);if(k=='s')o.served=+!o.served;if(k=='c')o.paid='Cash';if(k=='i')o.paid='UPI';if(k=='u')o.paid=0;
+if(k=='d'){const v=prompt('Discount? Type 10% or 50 (rupees). Type 0 to remove.');if(v===null)return;const n=parseFloat(v)||0;o.d=n?{t:/%/.test(v)?'%':'₹',v:n}:null}
+if(k=='x'){if(!confirm('Delete this order?'))return;O=O.filter(x=>x!=o)}sv();draw()}
+function slip(id){const o=O.find(x=>x.id==id),m=document.createElement('div');m.className='modal';m.onclick=e=>{if(e.target==m)m.remove()};
+m.innerHTML=`<div><h3 style="margin:0">KITCHEN SLIP</h3>Order #${o.no} · Table ${o.table}<br>${new Date(o.ts).toLocaleString()}<hr>${o.items.map(i=>`${i.q} × ${esc(i.n)} <span style="float:right">${money(i.p*i.q)}</span><br>`).join('')}${o.note?`<hr>Note: ${esc(o.note)}`:''}<hr>${dsc(o)?`Discount: −${money(dsc(o))}<br>`:''}<b>TOTAL ${money(tot(o))}</b><div class="row no"><button class="btn s" onclick="print()">🖨 Print</button><button class="btn s l" onclick="this.closest('.modal').remove()">Close</button></div></div>`;document.body.append(m)}
+const dl=(n,t,x)=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t],{type:x}));l.download=n;l.click()};
+$('bk').onclick=()=>dl('orders-backup-'+ymd(Date.now())+'.json',JSON.stringify(O),'application/json');
+$('csv').onclick=()=>dl('orders.csv',['Date,Order,Table,Items,Subtotal,Discount,Total,Paid'].concat(O.map(o=>[ymd(o.ts),o.no,o.table,'"'+o.items.map(i=>i.q+'x '+i.n).join('; ')+'"',sub(o),dsc(o),tot(o),o.paid||'No'].join(','))).join('\n'),'text/csv');
+$('rs').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const n=JSON.parse(t);n.forEach(o=>{if(!O.some(x=>x.id==o.id))O.push(o)});sv();draw();toast('Restored')})};
+start();
+</script></body></html>

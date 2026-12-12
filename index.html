@@ -7,7 +7,7 @@
 <script src=common.js></script><script>
 $('nm').textContent=C.name;let table=+new URLSearchParams(location.search).get('table')||0;
 const tb=$('tb');if(!table||table>C.tables){tb.innerHTML='<select id=ts style="max-width:200px"><option value="">Choose your table</option>'+Array.from({length:C.tables},(_,i)=>`<option>${i+1}</option>`).join('')+'</select>';$('ts').onchange=e=>{table=+e.target.value;tb.textContent='Table '+table}}else tb.textContent='Table '+table;
-let cart={};const cats=[...new Set(C.menu.map(m=>m.cat))];let cat=cats[0];
+let cart={};let cats=[...new Set(C.menu.map(m=>m.cat))];let cat=cats[0];
 const tot=()=>C.menu.reduce((s,m)=>s+(cart[m.id]||0)*m.price,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 function draw(){$('tabs').innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';draw()">${esc(c)}</button>`).join('');
 $('list').innerHTML=C.menu.filter(m=>m.cat==cat).map(m=>{const q=cart[m.id]||0;return`<div class=item><div class=img style="${m.img?`background-image:url('${esc(m.img)}')`:''}">${m.img?'':emo(m.cat)}</div><div class=grow><span class="veg ${m.veg?'':'n'}"></span><b>${esc(m.name)}</b><div class=pr>${money(m.price)}</div></div>${q?`<div class=qty><button onclick="ch(${m.id},-1)">−</button>${q}<button onclick="ch(${m.id},1)">+</button></div>`:`<button class=add onclick="ch(${m.id},1)">ADD</button>`}</div>`}).join('');
@@ -28,5 +28,5 @@ window.open('https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent(msg),'_blank
 const u=`upi://pay?pa=${encodeURIComponent(C.upi)}&pn=${encodeURIComponent(C.name)}&am=${t}&cu=INR&tn=${encodeURIComponent('Table '+table)}`;
 $('pa').textContent=money(t);$('upi').href=u;$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:200,height:200})}catch(e){}show('pv');$('bar').classList.add('hide')};
 $('more').onclick=()=>{cart={};$('note').value='';show('mv')};
-window.addEventListener('counter-menu-updated',()=>{const ids=new Set(C.menu.map(m=>m.id));Object.keys(cart).forEach(id=>{if(!ids.has(+id))delete cart[id]});const cats=[...new Set(C.menu.map(m=>m.cat))];cat=cats.includes(cat)?cat:cats[0];draw()});draw();
+window.addEventListener('counter-menu-updated',()=>{const ids=new Set(C.menu.map(m=>m.id));Object.keys(cart).forEach(id=>{if(!ids.has(+id))delete cart[id]});cats=[...new Set(C.menu.map(m=>m.cat))];cat=cats.includes(cat)?cat:cats[0];draw()});draw();
 </script></body></html>

@@ -1,6 +1,7 @@
 const C=window.RESTAURANT_CONFIG,$=i=>document.getElementById(i);
 try{const extra=JSON.parse(localStorage.getItem('counter-menu')||'[]');if(Array.isArray(extra)&&extra.length)C.menu=[...C.menu,...extra.map(m=>({...m,_counterLocal:true}))]}catch(e){}
 window.addEventListener('storage',e=>{if(e.key!='counter-menu')return;try{const extra=JSON.parse(e.newValue||'[]');if(Array.isArray(extra)){C.menu=C.menu.filter(m=>!m._counterLocal);extra.forEach(m=>C.menu.push({...m,_counterLocal:true}))}}catch(err){}window.dispatchEvent(new CustomEvent('counter-menu-updated'))});
+if(/index\.html$|index\.html\?/.test(location.pathname+location.search)){const KEY='customer-menu-refreshed';const last=+localStorage.getItem(KEY||0);const now=Date.now();const due=!last||now-last>=86400000;if(due)localStorage.setItem(KEY,String(now));const remaining=Math.max(1000,86400000-(due?0:now-last));setTimeout(()=>{localStorage.setItem(KEY,String(Date.now()));location.reload()},remaining)}
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_');

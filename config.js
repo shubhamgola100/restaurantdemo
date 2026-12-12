@@ -70,6 +70,22 @@ window.RESTAURANT_CONFIG={
    "price": 40,
    "veg": 1,
    "img": ""
+  },
+  {
+   "id": 9,
+   "cat": "Drink",
+   "name": "Chai",
+   "price": 50,
+   "veg": 1,
+   "img": "https://imgs.search.brave.com/IV4rXlIKijpPywHB3poaLQ_2MDZDNbDaYiOwR0Py3vc/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9zdGF0/aWMudmVjdGVlenku/Y29tL3N5c3RlbS9y/ZXNvdXJjZXMvdGh1/bWJuYWlscy8wNjgv/NDk0LzY2NC9zbWFs/bC9zdGVhbWluZy1t/YXNhbGEtY2hhaS10/ZWEtaW4tY2VyYW1p/Yy1jdXAtd2l0aC1z/cGljZXMtb24td29v/ZGVuLXRhYmxlLXBo/b3RvLmpwZw"
+  },
+  {
+   "id": 10,
+   "cat": "Sweets",
+   "name": "Toffee",
+   "price": 1,
+   "veg": 1,
+   "img": "https://imgs.search.brave.com/fP0herXDBdqzykLcGI7Aj33OThaD0ANDKQpfy5AUHck/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly90NC5m/dGNkbi5uZXQvanBn/LzExLzkxLzQ0LzMx/LzM2MF9GXzExOTE0/NDMxOTNfWHZEZnpS/eXVHdmhOcDQ0VEhz/OExtSGUwdDh0WUVn/OE8uanBn"
   }
  ]
 };
